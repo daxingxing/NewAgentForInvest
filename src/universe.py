@@ -1,7 +1,7 @@
-"""Universe selection: filter the raw index constituents down to eligible names.
+"""股票池筛选：将原始指数成分股过滤为合格标的。
 
-See docs/STRATEGY.md §2. This module is data-source agnostic — plug in a real
-market-data provider by implementing `StockDataSource` and passing it in.
+参见 docs/STRATEGY.md 第 2 节。本模块与具体数据源无关——
+接入真实行情数据供应商时，实现 `StockDataSource` 并传入即可。
 """
 
 from dataclasses import dataclass
@@ -32,7 +32,7 @@ def filter_universe(
     data_source: StockDataSource,
     config: UniverseConfig,
 ) -> list[str]:
-    """Apply the exclusion rules from docs/STRATEGY.md §2 and return the eligible tickers."""
+    """应用 docs/STRATEGY.md 第 2 节中的剔除规则，返回合格的股票代码列表。"""
     eligible = []
     for ticker in tickers:
         snapshot = data_source.get_snapshot(ticker)

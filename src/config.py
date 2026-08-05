@@ -1,4 +1,4 @@
-"""Strategy parameters — mirrors docs/STRATEGY.md. Change values here, not in logic files."""
+"""策略参数 —— 与 docs/STRATEGY.md 保持一致。修改数值请在此处进行，不要改动逻辑文件。"""
 
 from dataclasses import dataclass, field
 
@@ -22,7 +22,7 @@ class FactorWeights:
     def __post_init__(self):
         total = self.value + self.quality + self.growth + self.momentum
         if abs(total - 1.0) > 1e-6:
-            raise ValueError(f"Factor weights must sum to 1.0, got {total}")
+            raise ValueError(f"因子权重之和必须为 1.0，当前为 {total}")
 
 
 @dataclass(frozen=True)

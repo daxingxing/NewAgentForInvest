@@ -1,113 +1,96 @@
-# Operations Playbook
+# 操作手册
 
-Detailed, step-by-step operating procedure for running the strategy defined in
-`docs/STRATEGY.md`. Follow the steps in order — do not skip Step 0.
+`docs/STRATEGY.md` 中所定义策略的详细分步操作流程。请按顺序执行——
+不要跳过第 0 步。
 
-## Step 0 — Validate Before Risking Capital (one-time, blocking)
+## 第 0 步 —— 投入真实资金前的验证（一次性，阻塞性步骤）
 
-1. Implement the strategy rules as code (see `src/` scaffold in this repo).
-2. **Backtest** on at least 5 years of historical CSI 300 + CSI 500 data,
-   including at least one bear-market period (e.g. 2018, 2022).
-   - Check for survivorship bias: the historical universe must include
-     stocks that were later delisted or removed from the index, not just
-     today's constituents.
-   - Include realistic transaction costs (commission + stamp duty + slippage
-     — for China A-shares budget roughly 0.15–0.3% round-trip minimum).
-3. **Paper-trade** the strategy for a minimum of 3 months with live data
-   before committing real capital. Track it exactly like a real account
-   (see Step 4, trade log).
-4. Only move to live capital once paper-trading results are consistent with
-   backtest expectations (return, volatility, drawdown all in the same
-   ballpark). If they diverge significantly, the model has a bug or a
-   look-ahead bias — find it before going live.
+1. 将策略规则实现为代码（参见本仓库 `src/` 目录下的脚手架）。
+2. **回测**：至少使用 5 年沪深300 + 中证500 历史数据，
+   且至少包含一段熊市行情（例如 2018 年、2022 年）。
+   - 注意生存者偏差：历史股票池必须包含后来被退市或被移出指数的股票，
+     而不仅仅是当前的成分股。
+   - 纳入真实的交易成本（佣金 + 印花税 + 滑点 —— 对于 A 股，
+     单边往返最低预算约 0.15%–0.3%）。
+3. **模拟交易**：在使用真实资金前，用实时数据模拟交易至少 3 个月。
+   完全按照真实账户的方式跟踪记录（见第 4 步，交易日志）。
+4. 只有当模拟交易结果与回测预期基本一致（收益、波动率、回撤都在同一量级）时，
+   才能转入真实资金。如果两者差异显著，说明模型存在 bug 或前视偏差（look-ahead bias）——
+   必须先找到问题再上线。
 
-## Step 1 — Data & Account Setup (one-time)
+## 第 1 步 —— 数据与账户搭建（一次性）
 
-1. Choose a data source for A-share fundamentals + prices (e.g. a licensed
-   market data vendor or your broker's API). Do not hardcode credentials in
-   the repo — use environment variables / a local `.env` file that is
-   git-ignored.
-2. Open/configure a brokerage account that supports API or manual order
-   entry for the Shanghai/Shenzhen exchanges.
-3. Set up a dedicated tracking spreadsheet or database for the trade log
-   (Step 4) — separate from the broker's own statements, so you have an
-   independent record.
+1. 选择一个 A 股基本面 + 行情数据源（例如持牌行情数据供应商，或券商 API）。
+   不要把凭证硬编码进代码仓库——使用环境变量 / 本地 `.env` 文件（并加入 .gitignore）。
+2. 开通/配置支持沪深交易所 API 或人工下单的券商账户。
+3. 为交易日志（第 4 步）建立专门的追踪表格或数据库——
+   独立于券商自身的对账单，以便拥有一份独立的记录。
 
-## Step 2 — Weekly Risk Check (no trading, ~15 min)
+## 第 2 步 —— 每周风险检查（不交易，约 15 分钟）
 
-Run every week between full rebalances:
+在两次完整调仓之间，每周执行：
 
-1. Pull current prices for all holdings.
-2. Check each position against its 15% stop-loss level (Strategy §4).
-   - Any breach → queue a sell order for the next trading session, log the
-     reason as "stop-loss".
-3. Compute portfolio drawdown from peak equity.
-   - If > 20% → halve equity exposure, pause new entries, log the action and
-     the reason.
-4. Scan holdings for corporate actions: trading suspensions, ST
-   redesignation, restructuring announcements. Flag any for ad hoc review.
+1. 拉取所有持仓的最新价格。
+2. 对照 15% 止损线检查每只持仓（策略文档第 4 节）。
+   - 若触发止损 → 在下一交易日排队卖出，记录原因为"止损"。
+3. 计算组合相对峰值的回撤。
+   - 若超过 20% → 将股票仓位减半，暂停新建仓，记录该操作及原因。
+4. 扫描持仓中的公司行为：停牌、被 ST、重组公告等。将其标记为需要临时复盘。
 
-## Step 3 — Monthly Rebalance (full cycle, ~1–2 hrs)
+## 第 3 步 —— 每月调仓（完整流程，约 1–2 小时）
 
-1. **Refresh universe:** pull current CSI 300 + CSI 500 constituents, apply
-   the exclusion filters (Strategy §2).
-2. **Score:** compute the four factor groups for every eligible stock,
-   z-score, combine into the composite score (Strategy §3).
-3. **Rank:** produce the candidate list (top decile / top N).
-4. **Compare to current holdings:**
-   - Names that fell out of the candidate list → sell.
-   - Names newly in the candidate list, not currently held → candidates to
-     buy, subject to position cap (8%) and sector cap (30%).
-   - Run the correlation check (Strategy §4) before finalizing new entries.
-5. **Size orders:** target equal weight across the target holding count
-   (15–25 names), respecting the 5–10% cash buffer.
-6. **Execute:**
-   - Place sell orders first, wait for fills, then place buy orders — avoid
-     being over-invested mid-rebalance.
-   - Use limit orders at or near the last trade price; avoid market orders
-     on thin names to control slippage.
-7. **Log every trade** (Step 4) immediately after execution, not at the end
-   of the day.
+1. **刷新股票池：** 拉取当前沪深300 + 中证500 成分股，应用剔除条件
+   （策略文档第 2 节）。
+2. **打分：** 对每只合格股票计算四个因子组的得分，做 z-score 标准化，
+   合成综合得分（策略文档第 3 节）。
+3. **排序：** 生成候选股票池（前十分位 / 前 N 名）。
+4. **与当前持仓比较：**
+   - 已跌出候选池的持仓 → 卖出。
+   - 新进入候选池但尚未持有的标的 → 候选买入标的，
+     受单一持仓上限（8%）和行业上限（30%）约束。
+   - 在最终确定新增持仓前，执行相关性检查（策略文档第 4 节）。
+5. **确定订单规模：** 目标持仓数量（15–25 只）等权重分配，
+   同时保留 5–10% 的现金缓冲。
+6. **执行：**
+   - 先下卖出订单，等待成交后再下买入订单——避免调仓过程中仓位过高。
+   - 使用接近最新成交价的限价单，避免在流动性较差的标的上使用市价单，
+     以控制滑点。
+7. **立即记录每笔交易**（第 4 步），而不是等到当天收盘后。
 
-## Step 4 — Trade & Decision Log (ongoing)
+## 第 4 步 —— 交易与决策日志（持续进行）
 
-For every trade, record:
+对每笔交易，记录：
 
-- Date, ticker, action (buy/sell), quantity, price, total cost including fees.
-- Trigger: which rule fired ("monthly rebalance — new entry", "stop-loss",
-  "drawdown circuit breaker", etc.).
-- Any manual override and the reason (Strategy §7 — these must be justified
-  in writing).
+- 日期、代码、操作（买/卖）、数量、价格、含手续费的总成本。
+- 触发原因：由哪条规则触发（"月度调仓——新增持仓"、"止损"、
+  "回撤熔断"等）。
+- 任何人工干预及其原因（策略文档第 7 节——所有干预必须有书面理由）。
 
-For every month, record portfolio value, cash balance, benchmark value, and
-the review metrics from Strategy §6.
+每月记录：组合市值、现金余额、基准值，以及策略文档第 6 节中的复盘指标。
 
-## Step 5 — Quarterly Strategy Review
+## 第 5 步 —— 季度策略复盘
 
-1. Compare realized performance (return, volatility, drawdown, turnover,
-   win rate) against the benchmark and against backtest expectations.
-2. Review factor weight performance — did value, quality, growth, or
-   momentum contribute or detract this quarter? Consider incremental weight
-   adjustments only with justification (avoid overfitting to one quarter).
-3. Review every stop-loss and circuit-breaker event: was it a false signal
-   or a genuinely avoided loss?
-4. Decide: continue as-is, adjust parameters, or (if paper-trading) extend
-   the validation period.
+1. 将已实现业绩（收益率、波动率、回撤、换手率、胜率）与基准和回测预期进行比较。
+2. 复盘各因子表现——本季度价值、质量、成长、动量哪些因子有贡献、
+   哪些拖累了业绩？仅在有充分依据的情况下小幅调整权重
+   （避免对单一季度过拟合）。
+3. 复盘每一次止损和熔断事件：是误判还是真正规避了损失？
+4. 决策：维持现状、调整参数，或（若仍在模拟交易阶段）延长验证周期。
 
-## Step 6 — Incident Response
+## 第 6 步 —— 应急响应
 
-- **Data feed failure:** do not trade on stale or partial data; skip the
-  cycle and log it rather than guessing.
-- **Broker/API outage:** fall back to manual order entry via the broker's
-  UI; never skip the stop-loss check because the API is down.
-- **Unexpected large drawdown intraday (>10% in a day):** treat as an ad hoc
-  trigger — do not wait for the weekly check.
+- **数据源故障：** 不要在数据陈旧或不完整的情况下交易；
+  跳过本次周期并记录，而不是靠猜测继续操作。
+- **券商/API 中断：** 改用券商界面手动下单；
+  即使 API 中断，也不能跳过止损检查。
+- **单日内出现意外大幅回撤（单日跌幅 > 10%）：** 视为临时触发事件——
+  不要等到每周检查时再处理。
 
-## Cadence Summary
+## 节奏总览
 
-| Cadence | Action | Time budget |
+| 频率 | 操作 | 预计耗时 |
 |---|---|---|
-| Daily | Monitor for suspensions/halts on holdings only (optional, lightweight) | ~5 min |
-| Weekly | Stop-loss + drawdown check (Step 2) | ~15 min |
-| Monthly | Full rebalance (Step 3) | ~1–2 hrs |
-| Quarterly | Strategy review (Step 5) | ~1 hr |
+| 每日 | 仅监控持仓是否停牌/暂停交易（可选，轻量级） | 约 5 分钟 |
+| 每周 | 止损 + 回撤检查（第 2 步） | 约 15 分钟 |
+| 每月 | 完整调仓（第 3 步） | 约 1–2 小时 |
+| 每季度 | 策略复盘（第 5 步） | 约 1 小时 |

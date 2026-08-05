@@ -1,100 +1,83 @@
-# Investment Strategy — China A-Share Multi-Factor Rotation
+# 投资策略 — 中国 A 股多因子轮动策略
 
-> **Not financial advice.** This is a rule-based framework for the `NewAgentForInvest`
-> agent to research and (eventually) paper-trade. Every rule below has a default
-> value — tune it to your own capital, risk tolerance, and account type before
-> using it with real money. Backtest and paper-trade before committing capital
-> (see `docs/OPERATIONS.md`, step 0).
+> **本文不构成投资建议。** 这是为 `NewAgentForInvest` 智能体设计的规则化研究框架，
+> 用于后续的回测与（未来的）模拟交易。以下每一条规则都只是默认值——在投入真实资金前，
+> 请根据你自己的资金规模、风险承受能力和账户类型进行调整。
+> 上线前务必先完成回测和模拟交易（参见 `docs/OPERATIONS.md` 第 0 步）。
 
-## 1. Objective
+## 1. 目标
 
-- **Goal:** Outperform the CSI 300 benchmark on a risk-adjusted basis (Sharpe),
-  not just on raw return.
-- **Horizon:** Medium-term swing/rotation, holding periods of weeks to months —
-  not day trading, not buy-and-hold-forever.
-- **Risk profile (default):** Moderate. Max drawdown target ≤ 20%. Adjust the
-  parameters in section 4 if your risk tolerance differs.
+- **目标：** 在风险调整后收益（夏普比率）上跑赢沪深300基准，而不仅仅是追求绝对收益。
+- **周期：** 中期轮动/波段操作，持仓周期为数周到数月——不做日内交易，也不做"买入并永久持有"。
+- **风险偏好（默认）：** 中等。最大回撤目标 ≤ 20%。如果你的风险承受能力不同，请调整第 4 节的参数。
 
-## 2. Investment Universe
+## 2. 投资范围
 
-Start narrow, expand once the pipeline is proven:
+先从较窄的范围开始，等策略跑通后再扩大：
 
-- **Index base:** CSI 300 + CSI 500 constituents (large + mid cap, better
-  liquidity and data quality than the full A-share universe).
-- **Exclusions:**
-  - ST / *ST (special treatment / delisting-risk) stocks
-  - Stocks suspended in the last 20 trading days
-  - IPOs younger than 60 trading days (post-listing volatility)
-  - Average daily turnover < ¥50M over the last 20 days (liquidity floor so
-    positions can be entered/exited without excessive slippage)
-- **Optional later expansion:** ChiNext / STAR Market, once the agent has a
-  track record on the core universe — these carry higher volatility and
-  different risk limits.
+- **指数基础：** 沪深300 + 中证500 成分股（大盘 + 中盘，流动性和数据质量优于全市场 A 股）。
+- **剔除条件：**
+  - ST / *ST（特别处理/退市风险警示）股票
+  - 最近 20 个交易日内有过停牌的股票
+  - 上市不满 60 个交易日的新股（上市后波动性较大）
+  - 最近 20 日日均成交额 < 5000 万元（流动性下限，确保能够以较低滑点建仓/平仓）
+- **后续可选扩展：** 创业板 / 科创板，待策略在核心范围内积累一定业绩记录后再考虑——
+  这些板块波动性更高，需要不同的风险控制参数。
 
-## 3. Signal Framework (Multi-Factor)
+## 3. 信号框架（多因子）
 
-Score every stock in the universe monthly on four factor groups, z-score each
-within the universe, combine with the weights below (defaults — treat as a
-starting point, not gospel):
+每月对范围内的每只股票在四个因子组上打分，对每个因子在全市场范围内做标准化（z-score），
+再按以下权重加权合成（默认值——作为起点，而非定论）：
 
-| Factor group | Metric(s) | Weight | Rationale |
+| 因子组 | 指标 | 权重 | 逻辑 |
 |---|---|---|---|
-| Value | PE (TTM), PB, PS — lower is better | 25% | Avoid overpaying |
-| Quality | ROE, ROIC, debt/equity — higher ROE/ROIC, lower leverage is better | 25% | Avoid value traps |
-| Growth | YoY revenue growth, YoY net income growth | 20% | Avoid stagnant "cheap" names |
-| Momentum | 3-month and 6-month price return, skip most recent 1 month (avoid short-term reversal) | 30% | Trend confirmation |
+| 价值 | PE（TTM）、PB、PS —— 越低越好 | 25% | 避免高价买入 |
+| 质量 | ROE、ROIC、资产负债率 —— ROE/ROIC 越高、杠杆越低越好 | 25% | 避免"价值陷阱" |
+| 成长 | 营收同比增速、净利润同比增速 | 20% | 避免买入停滞不前的"便宜货" |
+| 动量 | 3个月和6个月价格收益率，剔除最近1个月（避免短期反转效应） | 30% | 确认趋势 |
 
-Composite score = weighted sum of factor z-scores. Rank the universe; the top
-decile (or top N, whichever is smaller) becomes the **candidate list**.
+综合得分 = 各因子 z-score 的加权和。对全市场排序，得分最高的前十分位
+（或前 N 名，取较小者）构成**候选股票池**。
 
-## 4. Portfolio Construction & Risk Management
+## 4. 组合构建与风险管理
 
-- **Position count:** Hold 15–25 names. Fewer than 15 concentrates
-  single-stock risk; more than 25 dilutes returns and adds tracking overhead
-  for a solo/small-capital operator.
-- **Weighting:** Equal-weight by default (simplest, avoids concentration in
-  whatever the model likes most). Score-tilted weighting is a later
-  enhancement, not a v1 requirement.
-- **Position size cap:** No single position > 8% of portfolio at entry.
-- **Sector cap:** No single GICS/CSRC sector > 30% of portfolio.
-- **Cash buffer:** Keep 5–10% in cash/money-market at all times for
-  rebalancing flexibility and to avoid forced selling in a downturn.
-- **Stop-loss:** Exit a position if it falls 15% below its entry price
-  (hard stop, not discretionary).
-- **Portfolio circuit breaker:** If total portfolio drawdown from its most
-  recent high exceeds 20%, cut equity exposure by half and pause new entries
-  until the monthly review confirms conditions have stabilized.
-- **Correlation check:** At rebalance, flag pairs of holdings with >0.8
-  trailing 60-day return correlation — avoid adding a new name that's highly
-  correlated with an existing large position.
+- **持仓数量：** 持有 15–25 只股票。少于 15 只会使单一股票风险过于集中；
+  多于 25 只则会稀释收益，并增加个人/小资金操作者的管理负担。
+- **权重分配：** 默认等权重（最简单，避免过度集中于模型偏好的某几只股票）。
+  按得分加权是后续的优化方向，不是 v1 版本的必要功能。
+- **单一持仓上限：** 建仓时任何单一持仓不超过组合的 8%。
+- **行业上限：** 任何单一行业（GICS/证监会行业分类）不超过组合的 30%。
+- **现金缓冲：** 始终保留 5–10% 的现金/货币基金，用于调仓灵活性，
+  避免在下跌行情中被迫斩仓。
+- **止损：** 当某只持仓较建仓价下跌 15% 时平仓（硬性止损，不做主观判断）。
+- **组合熔断机制：** 若组合总回撤（相对最近高点）超过 20%，
+  将股票仓位减半并暂停新建仓，直到月度复盘确认市况已企稳。
+- **相关性检查：** 每次调仓时，标记与现有持仓 60 日滚动收益相关性 > 0.8 的股票对——
+  避免新增与现有大仓位高度相关的标的。
 
-## 5. Rebalance Cadence
+## 5. 调仓节奏
 
-- **Monthly full rebalance:** Recompute factor scores, rebuild the candidate
-  list, exit names that fall out of the top tier, enter new qualifiers
-  (subject to position/sector caps).
-- **Weekly risk check (no trading):** Re-run the stop-loss and drawdown
-  circuit-breaker checks between full rebalances. Act only on breaches, not on
-  daily noise.
-- **Ad hoc trigger:** Immediate review (not necessarily a trade) if a holding
-  is suspended, hits ST status, or has a material adverse disclosure.
+- **每月完整调仓：** 重新计算因子得分，重建候选池，剔除跌出前列的持仓，
+  纳入新的合格标的（受持仓/行业上限约束）。
+- **每周风险检查（不交易）：** 在两次完整调仓之间，重新检查止损和回撤熔断条件。
+  只在触发时采取行动，不受每日噪音影响。
+- **临时触发：** 若某只持仓停牌、被 ST，或有重大不利披露，立即进行复盘
+  （不一定意味着要交易）。
 
-## 6. Benchmark & Success Metrics
+## 6. 基准与成功指标
 
-- **Benchmark:** CSI 300 total return index.
-- **Track monthly:** portfolio return, benchmark return, tracking difference,
-  realized volatility, max drawdown, turnover, win rate of closed positions.
-- **Review cadence:** Full strategy review (are the factor weights still
-  working?) every quarter, using at least 12 months of paper-trading or
-  backtest history before the first live-capital review.
+- **基准：** 沪深300全收益指数。
+- **每月追踪：** 组合收益率、基准收益率、超额收益、已实现波动率、
+  最大回撤、换手率、已平仓交易的胜率。
+- **复盘节奏：** 每季度进行一次完整策略复盘（因子权重是否仍然有效？），
+  在首次以真实资金进行复盘前，至少积累 12 个月的模拟交易或回测历史。
 
-## 7. What This Strategy Deliberately Does Not Do (v1)
+## 7. 本策略（v1 版本）刻意不做的事
 
-- No leverage / margin.
-- No derivatives (options, futures) in v1.
-- No intraday trading or high-frequency signals.
-- No discretionary overrides without logging the reason (every manual
-  deviation from the rules should be written down in the trade log, see
-  `docs/OPERATIONS.md`).
+- 不使用杠杆/融资融券。
+- v1 版本不涉及衍生品（期权、期货）。
+- 不做日内交易或高频信号。
+- 不做未记录理由的主观干预（任何偏离规则的人工决策都必须记录原因，
+  见 `docs/OPERATIONS.md` 的交易日志部分）。
 
-These can be revisited once the base strategy has a real track record.
+这些限制可以在策略积累了真实业绩记录后重新评估。

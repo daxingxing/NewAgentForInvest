@@ -1,4 +1,4 @@
-"""Append-only CSV trade/decision log. See docs/OPERATIONS.md Step 4."""
+"""只追加写入的 CSV 交易/决策日志。参见 docs/OPERATIONS.md 第 4 步。"""
 
 import csv
 import os
@@ -9,13 +9,14 @@ FIELDS = ["date", "ticker", "action", "quantity", "price", "fees", "trigger", "n
 
 @dataclass
 class TradeLogEntry:
-    date: str  # ISO 8601, e.g. "2026-08-05"
+    date: str  # ISO 8601 格式，例如 "2026-08-05"
     ticker: str
-    action: str  # "buy" | "sell"
+    action: str  # "buy"（买入）| "sell"（卖出）
     quantity: float
     price: float
     fees: float
-    trigger: str  # e.g. "monthly_rebalance", "stop_loss", "circuit_breaker", "manual_override"
+    trigger: str  # 例如 "monthly_rebalance"（月度调仓）、"stop_loss"（止损）、
+    # "circuit_breaker"（熔断）、"manual_override"（人工干预）
     note: str = ""
 
 

@@ -1,22 +1,19 @@
 # NewAgentForInvest
 
-My first agent to invest in the China stock market.
+我的第一个投资中国股票市场的智能体。
 
-## Contents
+## 目录
 
-- [`docs/STRATEGY.md`](docs/STRATEGY.md) — the investment strategy: universe,
-  factor model, portfolio construction, and risk rules.
-- [`docs/OPERATIONS.md`](docs/OPERATIONS.md) — the step-by-step operating
-  playbook: setup, weekly risk checks, monthly rebalance, trade logging,
-  quarterly review.
-- [`src/`](src) — a Python scaffold implementing the strategy's logic
-  (universe filtering, factor scoring, position sizing, trade log). It is
-  **not** wired to a live data source or broker yet — see
-  `docs/OPERATIONS.md` Step 0 before using it with real capital.
+- [`docs/STRATEGY.md`](docs/STRATEGY.md) —— 投资策略：股票池、因子模型、
+  组合构建与风险规则。
+- [`docs/OPERATIONS.md`](docs/OPERATIONS.md) —— 分步操作手册：账户搭建、
+  每周风险检查、每月调仓、交易记录、季度复盘。
+- [`src/`](src) —— 实现策略逻辑的 Python 脚手架
+  （股票池筛选、因子打分、仓位管理、交易日志）。目前**尚未**接入真实的
+  数据源或券商接口——投入真实资金前请先阅读 `docs/OPERATIONS.md` 第 0 步。
 
-## Status
+## 当前状态
 
-This is an early-stage scaffold. Before risking any real capital: implement
-a real market-data source, backtest across multiple market regimes, and
-paper-trade for at least 3 months, per `docs/OPERATIONS.md` Step 0. Nothing
-in this repo should be treated as financial advice.
+这是一个早期阶段的脚手架。在投入任何真实资金之前，请先：接入真实的行情数据源、
+在多种市场行情下完成回测，并按照 `docs/OPERATIONS.md` 第 0 步进行至少 3 个月的
+模拟交易。本仓库中的任何内容都不构成投资建议。

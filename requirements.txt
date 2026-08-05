@@ -1,5 +1,5 @@
-# Core scaffold has no hard dependencies beyond the standard library.
-# Add your market-data / broker SDK and analysis libs here as you wire them in, e.g.:
+# 当前脚手架除标准库外没有硬性依赖。
+# 接入真实的行情/券商 SDK 及分析库后，请在此处添加，例如：
 # pandas
 # numpy
-# akshare        # or another China A-share market data provider
+# akshare        # 或其他 A 股行情数据供应商
