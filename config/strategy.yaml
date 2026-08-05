@@ -1,0 +1,62 @@
+# Strategy configuration. See STRATEGY.md for the rationale behind every
+# parameter below.
+
+universe:
+  index_pool: ["000300.SH", "000905.SH"]   # CSI 300 + CSI 500
+  min_listed_days: 250
+  min_market_cap_percentile: 20
+  min_turnover_percentile: 20
+  exclude_st: true
+  max_recent_suspension_days: 5
+
+factors:
+  value:
+    weight: 0.30
+    fields: ["pe_ttm_inv", "pb_inv"]
+  quality:
+    weight: 0.30
+    fields: ["roe_ttm", "debt_to_asset_inv"]
+  momentum:
+    weight: 0.25
+    lookback_days: 126     # ~6 months
+    skip_days: 21          # exclude most recent month
+  low_volatility:
+    weight: 0.15
+    lookback_days: 60
+  winsorize_pct: 0.01
+
+portfolio:
+  top_n: 30
+  weighting: equal
+  max_position_weight: 0.05
+  max_sector_weight: 0.25
+  min_trade_weight_delta: 0.005   # skip trades smaller than this
+
+rebalance:
+  schedule: monthly
+  day_of_month: first_trading_day
+
+costs:
+  round_trip_bps: 15
+
+risk:
+  stop_loss_pct: 0.15
+  drawdown_circuit_breaker_pct: 0.12
+  drawdown_exposure_cut_pct: 0.50
+  position_drift_trim_weight: 0.08
+  liquidity_exit_percentile: 10
+  liquidity_exit_days: 3
+  market_circuit_breaker_pct: 0.05
+
+execution:
+  mode: paper   # paper | live -- must be changed by a human, never by the agent
+  broker: null
+
+backtest:
+  windows:
+    - name: bull_2015_2016
+      start: "2015-01-01"
+      end: "2016-12-31"
+    - name: bear_2021_2022
+      start: "2021-01-01"
+      end: "2022-12-31"
