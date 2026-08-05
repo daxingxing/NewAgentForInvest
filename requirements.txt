@@ -1,0 +1,5 @@
+# Core scaffold has no hard dependencies beyond the standard library.
+# Add your market-data / broker SDK and analysis libs here as you wire them in, e.g.:
+# pandas
+# numpy
+# akshare        # or another China A-share market data provider
