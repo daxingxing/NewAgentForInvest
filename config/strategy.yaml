@@ -1,0 +1,47 @@
+# Strategy configuration for the CSI 300 Momentum + Low-Volatility rotation strategy.
+# All parameters here are read by src/main.py and src/strategy/signals.py.
+
+universe:
+  index_code: "000300"        # CSI 300
+  min_history_days: 260       # require >= ~12 months of trading history to be eligible
+  exclude_st: true            # exclude ST / *ST (special treatment / risk-warning) stocks
+  exclude_suspended: true     # exclude stocks currently suspended from trading
+
+rebalance:
+  frequency: "monthly"        # monthly rebalance to keep turnover and cost low
+  day_of_month: 1             # rebalance on the first trading day of each month
+
+factors:
+  momentum:
+    lookback_days: 252        # 12-month lookback
+    skip_days: 21             # skip most recent month (short-term reversal effect)
+    weight: 0.6
+  low_volatility:
+    lookback_days: 60         # trailing 60-day realized volatility
+    weight: 0.4
+
+selection:
+  top_n: 30                   # number of stocks held in the portfolio
+  weighting_scheme: "inverse_volatility"   # "equal" or "inverse_volatility"
+
+risk:
+  max_position_weight: 0.05        # no single stock > 5% of portfolio
+  max_sector_weight: 0.30          # no single industry > 30% of portfolio
+  target_annual_volatility: 0.15   # scale gross exposure to target 15% annualized vol
+  max_drawdown_deleverage: 0.15    # start cutting exposure once drawdown from peak exceeds 15%
+  max_drawdown_flat: 0.25          # go to 100% cash if drawdown from peak exceeds 25%
+  stop_loss_per_position: 0.20     # exit a single position if it falls 20% from entry
+
+costs:
+  commission_bps: 3           # 0.03% per trade (broker commission, one-way)
+  stamp_duty_bps: 5           # 0.05% stamp duty on sells only (China A-share rule)
+  slippage_bps: 5             # assumed slippage per trade
+
+execution:
+  mode: "paper"                # "paper" (log-only) or "live" (requires broker adapter)
+  order_log_path: "logs/orders.csv"
+
+backtest:
+  start_date: "2015-01-01"
+  end_date: "2024-12-31"
+  initial_capital: 1000000     # 1,000,000 CNY
