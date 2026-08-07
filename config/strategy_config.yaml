@@ -1,0 +1,53 @@
+# Tunable parameters for the strategy described in docs/STRATEGY.md.
+# Single source of truth — code should read these, not hardcode thresholds.
+
+universe:
+  index_sources: ["CSI300", "CSI500"]
+  exclude_st: true
+  min_days_since_listing: 120
+  exclude_suspended_within_days: 20
+  exclude_at_price_limit: true
+  earnings_blackout_days: 2   # exclude from NEW entries only, within N trading days of earnings
+
+factors:
+  value:
+    weight: 0.30
+    signals: ["earnings_yield", "book_to_market"]
+  quality:
+    weight: 0.30
+    signals: ["roe_ttm", "debt_to_equity_inv", "gross_margin_stability"]
+  momentum:
+    weight: 0.25
+    signals: ["return_12m_ex_1m"]
+  low_volatility:
+    weight: 0.15
+    signals: ["realized_vol_60d_inv"]
+  winsorize_pct: [0.01, 0.99]
+
+portfolio:
+  target_size_min: 40
+  target_size_max: 60
+  hold_rank_exit_threshold: 90   # a held name only exits when it falls below this rank
+  weighting_scheme: "inverse_volatility"
+  max_position_weight: 0.05
+  max_sector_weight: 0.20
+  cash_buffer_min: 0.05
+  cash_buffer_max: 0.10
+
+rebalance:
+  signal_recompute_cadence: "monthly"
+  full_rebalance_cadence: "quarterly"
+  hygiene_pass_cadence: "monthly"
+
+risk:
+  position_stop_loss_pct: -0.15
+  portfolio_drawdown_freeze_pct: -0.20
+  portfolio_drawdown_unfreeze_pct: -0.10
+  max_order_pct_of_adv20: 0.10   # max order size as % of 20-day avg daily traded value
+
+benchmark: "CSI300_TR"
+
+execution:
+  order_type: "limit"
+  require_human_approval: true   # do not flip to false without a deliberate, separate decision
+  settlement: "T+1"
