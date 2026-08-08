@@ -1,0 +1,46 @@
+# Parameters for the strategy defined in STRATEGY.md
+# Tune these as backtest/paper-trading results come in; keep changes
+# tied to out-of-sample evidence, not curve-fitting (see STRATEGY.md §9).
+
+universe:
+  index_pool: ["CSI300", "CSI500"]
+  min_listed_days: 252
+  min_avg_daily_turnover_cny: 50_000_000
+  exclude_st: true
+  exclude_suspended_lookback_days: 20
+
+factors:
+  weights:
+    value: 0.25
+    quality: 0.25
+    momentum: 0.30
+    low_vol: 0.20
+  momentum_lookback_days: 126
+  momentum_skip_days: 21
+  volatility_lookback_days: 60
+
+regime:
+  index: "CSI300"
+  fast_ma_days: 20
+  slow_ma_days: 120
+  exposure:
+    risk_on: 1.00
+    caution: 0.70
+    risk_off: 0.40
+
+portfolio:
+  target_positions: 28
+  max_single_position_pct: 0.08
+  max_sector_pct: 0.25
+  rebalance_frequency: "monthly"
+
+risk:
+  stop_loss_pct: -0.15
+  atr_stop_multiple: 2.0
+  atr_lookback_days: 14
+  portfolio_drawdown_circuit_breaker_pct: -0.15
+
+execution:
+  order_timing: "next_session_open"
+  max_chase_pct: 0.02
+  settlement: "T+1"
