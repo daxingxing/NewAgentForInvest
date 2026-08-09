@@ -1,0 +1,35 @@
+# Copy this file to settings.yaml and adjust for your own risk tolerance.
+# Do not put brokerage account numbers, API keys, or credentials in this
+# file — use environment variables for anything sensitive.
+
+universe:
+  min_listing_days: 365
+  min_avg_daily_turnover_rmb: 50000000   # 50M RMB, 60-day average
+  exclude_st: true
+
+fundamental:
+  max_pe_percentile: 0.5      # below industry median
+  max_pb_percentile: 0.5      # below industry median
+  min_roe_ttm: 0.12
+  max_debt_to_asset: 0.6
+  min_revenue_growth_yoy: 0.0
+
+momentum:
+  ma_window_days: 200
+  relative_strength_window_days: 60
+  benchmark_symbol: "000300"   # CSI 300
+
+portfolio:
+  max_positions: 20
+  max_single_position_weight: 0.08
+  max_single_industry_weight: 0.30
+  min_cash_buffer: 0.10
+  cash_buffer_when_screen_thin: 0.20
+  screen_thin_threshold_count: 10
+
+risk:
+  stop_loss_pct: 0.15
+  portfolio_drawdown_halt_pct: 0.20
+  fundamental_break_roe: 0.08
+  fundamental_break_debt_to_asset: 0.70
+  valuation_exit_pe_multiple_of_industry: 1.5

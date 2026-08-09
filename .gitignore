@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+reports/
+config/settings.yaml
+current_holdings.csv
+.venv/
