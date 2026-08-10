@@ -1,0 +1,9 @@
+pandas>=2.0
+numpy>=1.24
+PyYAML>=6.0
+
+# optional, only needed if config/strategy.yaml sets data.source: akshare
+# akshare>=1.12
+
+# dev/test only
+pytest>=7.4
