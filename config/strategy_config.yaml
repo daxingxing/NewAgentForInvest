@@ -1,0 +1,46 @@
+# Strategy configuration for NewAgentForInvest.
+# All parameters here correspond to sections in STRATEGY.md — keep them in sync.
+# Any change to this file should go through: backtest -> paper-trade validation -> PR review.
+
+universe:
+  base_index: "CSI300"          # options: CSI300, CSI500
+  min_listed_trading_days: 180
+  min_tradable_ratio_90d: 0.90  # min fraction of last 90 trading days the stock was tradable
+  exclude_st: true
+  liquidity_floor_avg_daily_turnover_cny: 20000000  # 20M CNY
+
+factors:
+  value:
+    weight: 0.30
+    signals: ["inverse_pe", "inverse_pb"]
+  quality:
+    weight: 0.30
+    signals: ["roe", "inverse_debt_to_equity"]
+  momentum:
+    weight: 0.25
+    signals: ["return_6m_ex_last_month"]
+  low_volatility:
+    weight: 0.15
+    signals: ["inverse_realized_vol_90d"]
+
+selection:
+  top_n: 30
+  buffer_multiplier: 1.5   # sell only if rank falls outside top_n * buffer_multiplier
+
+position_limits:
+  max_position_weight: 0.05
+  max_sector_weight: 0.30
+  min_cash_buffer: 0.10
+
+risk:
+  trailing_stop_loss: -0.15
+  portfolio_drawdown_circuit_breaker: -0.20
+  circuit_breaker_resume_drawdown: -0.10
+
+rebalance:
+  frequency: "monthly"
+  execution_window_days: 2
+
+benchmark: "CSI300_TR"
+
+mode: "paper"   # paper | live -- must not be "live" until Strategy §8 rollout stages are met
