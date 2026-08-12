@@ -1,0 +1,59 @@
+# Strategy configuration for the QVM (Quality-Value-Momentum) strategy.
+# See docs/STRATEGY.md for the rationale behind each value.
+# Change values here, not in code, and re-backtest before going live
+# with any change.
+
+universe:
+  index: "000300"        # CSI 300 index code (akshare convention)
+  min_history_days: 60
+  min_avg_daily_turnover_cny: 30000000   # RMB 30M/day liquidity floor
+  exclude_st: true
+  exclude_suspended_lookback_days: 20
+
+factors:
+  value:
+    weight: 0.35
+    signals:
+      pe_ttm: { direction: "lower_better" }
+      pb: { direction: "lower_better" }
+  quality:
+    weight: 0.35
+    signals:
+      roe_ttm: { direction: "higher_better" }
+      debt_to_equity: { direction: "lower_better" }
+  momentum:
+    weight: 0.30
+    signals:
+      return_6m_skip_1m: { direction: "higher_better" }
+      return_3m: { direction: "higher_better" }
+  winsorize_std: 3.0
+
+portfolio:
+  top_n: 25
+  max_position_weight: 0.08
+  max_sector_weight: 0.30
+  min_cash_buffer: 0.03
+  hysteresis:
+    drop_rank_threshold: 60   # only forced-sell if rank falls below this
+    watch_rank_threshold: 40  # below top_n but above this: hold, no new buy
+
+rebalance:
+  frequency: "monthly"
+  day_of_month: "first_trading_day"
+  risk_check_frequency: "weekly"
+
+risk:
+  stop_loss_pct: 0.15
+  portfolio_drawdown_circuit_breaker_pct: 0.20
+  circuit_breaker_equity_exposure: 0.50
+  liquidity_breach_consecutive_days: 5
+  liquidity_exit_stagger_days: 3
+
+costs:
+  commission_pct_per_side: 0.0003
+  stamp_duty_pct_sell_only: 0.0005
+  backtest_slippage_pct: 0.0010
+
+data:
+  provider: "akshare"
+  cache_dir: "data_cache"

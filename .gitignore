@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+data_cache/
+holdings.csv
+trade_log.csv
+target_portfolio.csv
+orders.csv
+.env
